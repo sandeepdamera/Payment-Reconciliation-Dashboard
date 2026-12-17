@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="ReconDb">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString>Data Source=localhost;Initial Catalog=ReconDb</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
+      </ConnectionProperties>
+      <rd:SecurityType>Integrated</rd:SecurityType>
+      <rd:DataSourceID>6f1c1a8e-2b7d-4f1e-9a51-0d2c6c0b7a11</rd:DataSourceID>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="CategoryTotals">
+      <Query>
+        <DataSourceName>ReconDb</DataSourceName>
+        <CommandType>StoredProcedure</CommandType>
+        <CommandText>dbo.usp_ReconcileTotals</CommandText>
+      </Query>
+      <Fields><Field Name="Category"><DataField>Category</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="Entries"><DataField>Entries</DataField><rd:TypeName>System.Int32</rd:TypeName></Field><Field Name="LedgerCents"><DataField>LedgerCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field><Field Name="SettlementCents"><DataField>SettlementCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field><Field Name="DiffCents"><DataField>DiffCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field></Fields>
+    </DataSet>
+    <DataSet Name="JoinComparison">
+      <Query>
+        <DataSourceName>ReconDb</DataSourceName>
+        <CommandType>StoredProcedure</CommandType>
+        <CommandText>dbo.usp_JoinComparison</CommandText>
+      </Query>
+      <Fields><Field Name="LedgerRows"><DataField>LedgerRows</DataField><rd:TypeName>System.Int32</rd:TypeName></Field><Field Name="LedgerCents"><DataField>LedgerCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field><Field Name="SettlementRows"><DataField>SettlementRows</DataField><rd:TypeName>System.Int32</rd:TypeName></Field><Field Name="SettlementCents"><DataField>SettlementCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field><Field Name="NaiveRows"><DataField>NaiveRows</DataField><rd:TypeName>System.Int32</rd:TypeName></Field><Field Name="NaiveLedgerCents"><DataField>NaiveLedgerCents</DataField><rd:TypeName>System.Int64</rd:TypeName></Field></Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+<Textbox Name="Title">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Ledger vs settlement totals</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>18pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+<Top>0in</Top><Left>0in</Left><Height>0.4in</Height><Width>8in</Width></Textbox>
+<Textbox Name="Subtitle">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Reconciliation of " &amp; Format(First(Fields!LedgerRows.Value, "JoinComparison"), "#,0") &amp; " ledger entries against " &amp; Format(First(Fields!SettlementRows.Value, "JoinComparison"), "#,0") &amp; " settlement records, matched on payment reference in whole cents."</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#55585E</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+<Top>0.42in</Top><Left>0in</Left><Height>0.3in</Height><Width>8in</Width></Textbox>
+<Tablix Name="JoinComparison">
+  <TablixBody><TablixColumns><TablixColumn><Width>2.2in</Width></TablixColumn><TablixColumn><Width>1.3in</Width></TablixColumn><TablixColumn><Width>1.9in</Width></TablixColumn><TablixColumn><Width>1.6in</Width></TablixColumn></TablixColumns><TablixRows><TablixRow><Height>0.3in</Height><TablixCells><TablixCell><CellContents><Textbox Name="jh1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Join</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jh2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Rows</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jh3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Joined ledger total</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jh4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>vs ledger</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow><TablixRow><Height>0.28in</Height><TablixCells><TablixCell><CellContents><Textbox Name="jd1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Naive LEFT JOIN on PaymentRef</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jd2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!NaiveRows.Value</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>#,0</Format><Color>#C53B00</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jd3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Fields!NaiveLedgerCents.Value) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jd4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=IIf(Fields!LedgerCents.Value = 0, 0, CDec(Fields!NaiveLedgerCents.Value - Fields!LedgerCents.Value) / CDec(Fields!LedgerCents.Value))</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>+0.00%;-0.00%;0.00%</Format><Color>#C53B00</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow><TablixRow><Height>0.3in</Height><TablixCells><TablixCell><CellContents><Textbox Name="jt1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Grouped by PaymentRef, then LEFT JOIN</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jt2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=First(Fields!LedgerRows.Value)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>#,0</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jt3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(First(Fields!LedgerCents.Value)) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="jt4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>0.00%</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow></TablixRows></TablixBody>
+  <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+  <TablixRowHierarchy><TablixMembers><TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember><TablixMember><Group Name="JoinComparison_Details" /></TablixMember><TablixMember><KeepWithGroup>Before</KeepWithGroup></TablixMember></TablixMembers></TablixRowHierarchy>
+  <DataSetName>JoinComparison</DataSetName>
+  <Top>0.85in</Top><Left>0in</Left><Height>0.88in</Height><Width>7.0in</Width>
+  <Style><Border><Style>None</Style></Border></Style>
+</Tablix>
+<Textbox Name="TotalsCaption">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Totals by category (missing settlements, duplicate references, amount discrepancies)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+<Top>1.9in</Top><Left>0in</Left><Height>0.3in</Height><Width>8in</Width></Textbox>
+<Tablix Name="CategoryTotals">
+  <TablixBody><TablixColumns><TablixColumn><Width>2.2in</Width></TablixColumn><TablixColumn><Width>1.0in</Width></TablixColumn><TablixColumn><Width>1.6in</Width></TablixColumn><TablixColumn><Width>1.6in</Width></TablixColumn><TablixColumn><Width>1.6in</Width></TablixColumn></TablixColumns><TablixRows><TablixRow><Height>0.3in</Height><TablixCells><TablixCell><CellContents><Textbox Name="ch1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Category</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ch2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Entries</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ch3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Ledger</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ch4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Settlement</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ch5">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Difference</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BackgroundColor>#111214</BackgroundColor><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow><TablixRow><Height>0.28in</Height><TablixCells><TablixCell><CellContents><Textbox Name="cd1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Switch(Fields!Category.Value = "matched", "Matched", Fields!Category.Value = "missing", "Missing settlement", Fields!Category.Value = "duplicate", "Duplicate reference", True, "Amount discrepancy")</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="cd2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Entries.Value</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>#,0</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="cd3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Fields!LedgerCents.Value) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="cd4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Fields!SettlementCents.Value) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="cd5">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Fields!DiffCents.Value) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Format>+$#,0.00;-$#,0.00;$0.00</Format><Color>=IIf(Fields!DiffCents.Value &lt; 0, "#C53B00", "#111214")</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><BottomBorder><Color>#C9CBD0</Color><Style>Solid</Style><Width>0.5pt</Width></BottomBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow><TablixRow><Height>0.3in</Height><TablixCells><TablixCell><CellContents><Textbox Name="ct1">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Total</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ct2">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Entries.Value)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>#,0</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ct3">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Sum(Fields!LedgerCents.Value)) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ct4">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Sum(Fields!SettlementCents.Value)) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>$#,0.00;-$#,0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="ct5">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>=CDec(Sum(Fields!DiffCents.Value)) / 100</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Format>+$#,0.00;-$#,0.00;$0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><TopBorder><Color>#111214</Color><Style>Solid</Style><Width>1.5pt</Width></TopBorder><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+</Textbox></CellContents></TablixCell></TablixCells></TablixRow></TablixRows></TablixBody>
+  <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+  <TablixRowHierarchy><TablixMembers><TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember><TablixMember><Group Name="CategoryTotals_Details" /></TablixMember><TablixMember><KeepWithGroup>Before</KeepWithGroup></TablixMember></TablixMembers></TablixRowHierarchy>
+  <DataSetName>CategoryTotals</DataSetName>
+  <Top>2.25in</Top><Left>0in</Left><Height>0.88in</Height><Width>8.0in</Width>
+  <Style><Border><Style>None</Style></Border></Style>
+</Tablix>
+<Textbox Name="Footnote">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>Duplicate references are kept as one row each with their settlement count, so they are flagged for review instead of overstating the ledger total.</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>8pt</FontSize><Color>#55585E</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+<Top>3.3in</Top><Left>0in</Left><Height>0.35in</Height><Width>8in</Width></Textbox>
+        </ReportItems>
+        <Height>3.75in</Height>
+        <Style />
+      </Body>
+      <Width>8in</Width>
+      <Page>
+        <PageFooter>
+          <Height>0.3in</Height>
+          <PrintOnFirstPage>true</PrintOnFirstPage>
+          <PrintOnLastPage>true</PrintOnLastPage>
+          <ReportItems>
+            <Textbox Name="PageFooterText">
+  <CanGrow>true</CanGrow>
+  <KeepTogether>true</KeepTogether>
+  <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Printed " &amp; Format(Globals!ExecutionTime, "yyyy-MM-dd HH:mm") &amp; "  ·  Page " &amp; Globals!PageNumber &amp; " of " &amp; Globals!TotalPages</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>8pt</FontSize><Color>#55585E</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+  <Style><PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop><PaddingBottom>3pt</PaddingBottom></Style>
+<Top>0in</Top><Left>0in</Left><Height>0.25in</Height><Width>8in</Width></Textbox>
+          </ReportItems>
+          <Style />
+        </PageFooter>
+        <PageHeight>8.5in</PageHeight>
+        <PageWidth>11in</PageWidth>
+        <LeftMargin>0.75in</LeftMargin>
+        <RightMargin>0.75in</RightMargin>
+        <TopMargin>0.6in</TopMargin>
+        <BottomMargin>0.6in</BottomMargin>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>c2a7d9b4-3e61-4b8f-9d0a-5f4e2b1c7a90</rd:ReportID>
+</Report>

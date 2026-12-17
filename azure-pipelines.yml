@@ -1,0 +1,183 @@
+# Azure DevOps pipeline.
+#   Build      .NET build + unit tests, Angular tests + build, and a check that the seeded CSVs regenerate byte for byte.
+#   Reconcile  SQL Server as a service container. Integration tests, then the worker in verify mode: it compares
+#              the result with the 300 known exceptions (100 per category) by payment reference and category,
+#              repeats the import and checks that nothing changed. A second worker process repeats it again and
+#              the two reports' checksums must agree.
+#   Docker     Builds the worker, API and dashboard images, only after Reconcile passes. To publish them, switch the
+#              Docker@2 tasks to buildAndPush and add containerRegistry: <your service connection>.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+variables:
+  buildConfiguration: Release
+  # Throwaway password for the CI-only SQL Server container. Override with a secret variable if you prefer.
+  sqlPassword: Recon_Ci_Pass1
+  sqlConnection: Server=localhost,1433;Database=ReconDb;User Id=sa;Password=$(sqlPassword);TrustServerCertificate=True
+  imageRepositoryPrefix: payment-reconciliation
+
+resources:
+  containers:
+    - container: mssql
+      image: mcr.microsoft.com/mssql/server:2022-latest
+      ports:
+        - 1433:1433
+      env:
+        ACCEPT_EULA: Y
+        MSSQL_SA_PASSWORD: $(sqlPassword)
+        MSSQL_PID: Developer
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Build
+    jobs:
+      - job: dotnet
+        displayName: .NET build and unit tests
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: sdk
+              version: 8.0.x
+          - script: dotnet build PaymentReconciliation.sln -c $(buildConfiguration)
+            displayName: Build
+          # RECON_TEST_SQL is unset here, so the SQL Server tests are skipped; they run in the Reconcile stage.
+          - script: dotnet test PaymentReconciliation.sln -c $(buildConfiguration) --no-build --logger trx --results-directory $(Agent.TempDirectory)/tests
+            displayName: Unit tests
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: $(Agent.TempDirectory)/tests/*.trx
+              testRunTitle: Unit tests
+
+      - job: dashboard
+        displayName: Angular tests and build
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: 22.x
+          - script: npm ci
+            workingDirectory: dashboard
+            displayName: npm ci
+          - script: npx ng test --watch=false
+            workingDirectory: dashboard
+            displayName: Unit tests
+          - script: npx ng build --configuration production
+            workingDirectory: dashboard
+            displayName: Build
+
+      - job: data
+        displayName: Seeded data is reproducible
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: 22.x
+          - script: node scripts/export-data.js
+            displayName: Regenerate data/*.csv from the fixed seed
+          - script: git diff --exit-code -- data/
+            displayName: CSVs unchanged
+
+  - stage: Reconcile
+    dependsOn: Build
+    jobs:
+      - job: verify
+        displayName: Compare with the 300 known exceptions
+        services:
+          mssql: mssql
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: sdk
+              version: 8.0.x
+          - script: dotnet build PaymentReconciliation.sln -c $(buildConfiguration)
+            displayName: Build
+
+          - script: dotnet test PaymentReconciliation.sln -c $(buildConfiguration) --no-build --logger trx --results-directory $(Agent.TempDirectory)/tests
+            displayName: Integration tests against SQL Server
+            env:
+              RECON_TEST_SQL: Server=localhost,1433;Database=master;User Id=sa;Password=$(sqlPassword);TrustServerCertificate=True
+
+          # Exit code 1 if any known exception is missed, unexpected or in the wrong category, if a category does not
+          # have its 100, or if the repeated import changes a row, a count, a total or the checksum.
+          - script: >
+              dotnet run --project src/Recon.Worker -c $(buildConfiguration) --no-build --
+              --Recon:Verify=true
+              --Recon:DataDirectory=$(Build.SourcesDirectory)/data
+              --Recon:ReportPath=$(Build.ArtifactStagingDirectory)/verification.json
+            displayName: Reconcile, compare with known exceptions, repeat import
+            env:
+              ConnectionStrings__Recon: $(sqlConnection)
+
+          - script: >
+              dotnet run --project src/Recon.Worker -c $(buildConfiguration) --no-build --
+              --Recon:Verify=true
+              --Recon:DataDirectory=$(Build.SourcesDirectory)/data
+              --Recon:ReportPath=$(Build.ArtifactStagingDirectory)/verification-repeat.json
+            displayName: Repeat the import in a new process
+            env:
+              ConnectionStrings__Recon: $(sqlConnection)
+
+          - script: |
+              set -e
+              a=$(jq -r .checksum "$(Build.ArtifactStagingDirectory)/verification.json")
+              b=$(jq -r .checksum "$(Build.ArtifactStagingDirectory)/verification-repeat.json")
+              echo "first $a"
+              echo "again $b"
+              test "$a" = "$b"
+              jq -r '.checks[] | (if .passed then "PASS " else "FAIL " end) + .name + ": " + .detail' "$(Build.ArtifactStagingDirectory)/verification.json"
+            displayName: Counts, totals and checksum unchanged across runs
+
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: $(Agent.TempDirectory)/tests/*.trx
+              testRunTitle: Integration tests
+          - publish: $(Build.ArtifactStagingDirectory)
+            artifact: verification
+            condition: succeededOrFailed()
+
+  - stage: Docker
+    dependsOn: Reconcile
+    jobs:
+      - job: images
+        displayName: Build images
+        steps:
+          - task: Docker@2
+            displayName: Worker image
+            inputs:
+              command: build
+              Dockerfile: src/Recon.Worker/Dockerfile
+              buildContext: $(Build.SourcesDirectory)
+              repository: $(imageRepositoryPrefix)/worker
+              tags: |
+                $(Build.BuildId)
+                latest
+          - task: Docker@2
+            displayName: API image
+            inputs:
+              command: build
+              Dockerfile: src/Recon.Api/Dockerfile
+              buildContext: $(Build.SourcesDirectory)
+              repository: $(imageRepositoryPrefix)/api
+              tags: |
+                $(Build.BuildId)
+                latest
+          - task: Docker@2
+            displayName: Dashboard image
+            inputs:
+              command: build
+              Dockerfile: dashboard/Dockerfile
+              buildContext: $(Build.SourcesDirectory)
+              repository: $(imageRepositoryPrefix)/dashboard
+              tags: |
+                $(Build.BuildId)
+                latest

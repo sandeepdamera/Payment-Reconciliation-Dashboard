@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment reconciliation demo</title>
+<meta name="claude:search" content="An interactive payment reconciliation dashboard that matches 10,000 synthetic ledger entries against 10,000 settlement records. Toggle between a naive and a grouped SQL join to see duplicate references inflate the total, filter 300 exceptions by category, and drill into the original transactions. Aluminium-grey instrument look with an orange pointer, like a precision gauge or an SSRS totals report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ececed);--panel:light-dark(#fff,#1d1f22);--line:light-dark(#c9cbd0,#33363b);--muted:light-dark(#55585e,#a3a6ab);--acc:#ff4f00;--acc-ink:light-dark(#c53b00,#ff7a3d);--blue:light-dark(#1f5fd1,#6c9cff);--grey:light-dark(#3a3d42,#c4c6ca);--ok:light-dark(#0b7a43,#4cc58a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:700;margin:0 0 12px;letter-spacing:-.02em;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:70ch}
+.lede{color:var(--muted);font-size:17px}
+.note{font-size:13px;color:var(--muted)}
+.mono,code,pre{font-family:"Geist Mono",ui-monospace,Menlo,Consolas,monospace}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* instrument */
+.inst{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px 32px;margin-bottom:28px}
+.read div span{display:block;font-size:14px;color:var(--muted)}
+.read b{display:block;font-size:clamp(30px,4vw,46px);line-height:1.05;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.read b.hot{color:var(--acc-ink)}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.scale{position:relative;height:112px;margin:30px 0 8px}
+.track{position:absolute;left:0;right:0;top:40px;height:2px;background:var(--ink)}
+.tick{position:absolute;top:32px;width:1px;height:18px;background:var(--ink)}
+.tick.minor{top:36px;height:10px;background:var(--muted)}
+.tick i{position:absolute;top:22px;left:0;transform:translateX(-50%);font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.zero{position:absolute;top:10px;height:40px;width:2px;background:var(--ink)}
+.zero i{position:absolute;top:62px;left:0;transform:translateX(-50%);color:var(--muted);font-style:normal;font-size:13px;white-space:nowrap}
+.ptr{position:absolute;top:0;height:52px;width:0;transition:left .7s cubic-bezier(.3,.7,.2,1)}
+.ptr::before{content:"";position:absolute;left:-1.5px;top:12px;width:3px;height:40px;background:var(--acc)}
+.ptr::after{content:"";position:absolute;left:-8px;top:0;border:8px solid transparent;border-top:12px solid var(--acc)}
+.ptr i{position:absolute;bottom:56px;font-style:normal;font-size:13px;font-weight:500;color:var(--acc-ink);white-space:nowrap}
+.ctrl{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.55;margin:18px 0 0}
+pre .c{color:var(--acc-ink)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* totals */
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 10px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;font-size:14px;color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.bar{position:relative;height:14px;min-width:90px}
+.bar span{position:absolute;top:0;height:14px;border-radius:2px}
+.bar::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.neg{color:var(--acc-ink)}
+
+/* exceptions */
+.ex{background:var(--panel);border-top:1px solid var(--line)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.chip{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--panel)}
+.chip small{font-size:13px;opacity:.75;margin-left:6px}
+input[type=search],select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+input[type=search]{flex:1 1 200px}
+#rows tr{cursor:pointer}
+#rows td{white-space:nowrap}
+@media(max-width:600px){.ext .cl{display:none}#rows td,.ext th{padding:8px 5px}}
+#rows tr:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+#rows tr[aria-selected=true] td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#rows tr[aria-selected=true] td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:10px;background:none}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.solid{background:var(--ink);color:var(--panel)}
+.drill{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg);position:sticky;top:16px}
+@media(max-width:900px){.drill{position:static}}
+.drill h3{margin:0 0 4px;font-size:22px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:12px 0 18px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;color:var(--muted);margin:0 0 6px}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:2px 10px;border-radius:999px;border:1px solid currentColor}
+.why{border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:14px 0 0;font-size:15px}
+
+/* pipeline */
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.steps .m{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;background:var(--ok)}
+.steps .m.bad{background:var(--acc)}
+.steps .m.wait{background:var(--muted)}
+textarea{width:100%;min-height:130px;font:14px/1.5 "Geist Mono",ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:12px 0}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){.ptr{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.stack tfoot td{border:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead||t).rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <h1 id="headline">100 duplicate references overstated the ledger by 0.93%</h1>
+  <p class="lede" id="lede">A direct LEFT JOIN of 10,000 ledger entries to 10,000 settlement records returns 10,100 rows. Grouping settlements by payment reference first returns one row per ledger entry and keeps the duplicate count for review.</p>
+  <p class="note" id="srcnote">Synthetic data, generated in your browser from a fixed seed. Amounts are whole cents.</p>
+</div></header>
+
+<section class="band inst" id="join" aria-label="Join comparison"><div class="wrap">
+  <div class="ctrl" style="margin-bottom:24px">
+    <div class="seg" role="group" aria-label="Join strategy">
+      <button id="m-naive" aria-pressed="true">Naive LEFT JOIN</button>
+      <button id="m-grouped" aria-pressed="false">Grouped, then LEFT JOIN</button>
+    </div>
+    <span class="note" id="modenote"></span>
+  </div>
+  <div class="read">
+    <div><span>Rows returned</span><b id="r-rows">—</b></div>
+    <div><span>Joined ledger total</span><b id="r-total">—</b></div>
+    <div><span>Against the true ledger total</span><b id="r-pct">—</b></div>
+  </div>
+  <div class="scale" id="scale" aria-hidden="true"></div>
+  <pre id="sql" aria-label="SQL for the selected join"></pre>
+</div></section>
+
+<section class="band" id="totals"><div class="wrap">
+  <h2>Ledger and settlement totals by category</h2>
+  <p class="lede">The SSRS comparison. Matched entries net to zero, so every cent of difference sits in the three exception categories.</p>
+  <div class="scroll"><table class="stack" id="tot">
+    <thead><tr><th>Category</th><th>Entries</th><th>Ledger</th><th>Settlement</th><th>Difference</th><th aria-label="Difference bar"></th></tr></thead>
+    <tbody></tbody><tfoot></tfoot>
+  </table></div>
+</div></section>
+
+<section class="band ex" id="exceptions"><div class="wrap">
+  <h2>Exceptions</h2>
+  <p class="lede">Filter by category, search a reference or counterparty, and select a row to see the original ledger entry and its settlement records.</p>
+  <div class="filters" role="group" aria-label="Category filter" id="chips"></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search reference or counterparty" aria-label="Search">
+    <select id="sort" aria-label="Sort">
+      <option value="ref">Sort by reference</option>
+      <option value="abs">Largest difference first</option>
+      <option value="date">Ledger date</option>
+    </select>
+  </div>
+  <div class="two">
+    <div>
+      <div class="scroll"><table class="ext">
+        <thead><tr><th>Reference</th><th><span class="cl">Category</span></th><th>Ledger</th><th>Settled</th><th>Difference</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="btn" id="prev">Previous</button>
+        <span id="pageinfo" class="note"></span>
+        <button class="btn" id="next">Next</button>
+      </div>
+    </div>
+    <aside class="drill" id="drill" aria-live="polite"></aside>
+  </div>
+</div></section>
+
+<section class="band" id="pipeline"><div class="wrap">
+  <h2>Pipeline check against known exceptions</h2>
+  <p class="lede">What the Azure DevOps stage verifies before the Docker image is built: every seeded exception is found in the right category, and a second import leaves counts and totals unchanged.</p>
+  <div class="ctrl"><button class="btn solid" id="rerun">Run the import again</button><span class="note" id="runnote"></span></div>
+  <ul class="steps" id="steps"></ul>
+
+  <details id="own">
+    <summary>Reconcile your own data</summary>
+    <p class="note">Paste CSV rows of <code>reference,amount[,date,counterparty]</code> for the ledger and <code>reference,amount[,date,batch]</code> for settlements. A header row is skipped. It stays in this browser.</p>
+    <div class="grid2">
+      <div><label for="led">Ledger CSV</label><textarea id="led" spellcheck="false">ref,amount,date,counterparty
+INV-1001,250.00,2026-11-02,Northwind Supplies
+INV-1002,99.95,2026-11-02,Cedar Lane Foods
+INV-1003,1200.00,2026-11-03,Lumen Energy
+INV-1004,48.10,2026-11-04,Juniper Travel</textarea></div>
+      <div><label for="set">Settlement CSV</label><textarea id="set" spellcheck="false">ref,amount,date,batch
+INV-1001,250.00,2026-11-03,BT-01
+INV-1002,99.95,2026-11-03,BT-01
+INV-1002,99.95,2026-11-04,BT-02
+INV-1004,48.01,2026-11-05,BT-02</textarea></div>
+    </div>
+    <div class="ctrl" style="justify-content:flex-start"><button class="btn solid" id="usePaste">Reconcile pasted data</button><button class="btn" id="useDemo">Back to the synthetic set</button><span class="note" id="pastenote"></span></div>
+  </details>
+</div></section>
+
+<script src="recon.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

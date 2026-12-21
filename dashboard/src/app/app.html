@@ -1,0 +1,55 @@
+<header class="band">
+  <div class="wrap">
+    <p class="eyebrow">Payment reconciliation</p>
+    <h1>Ledger vs settlements</h1>
+    <p class="lede">
+      10,000 ledger entries reconciled against 10,000 settlement records by payment reference, in whole cents.
+      Settlements are grouped by reference before the join, so duplicates are flagged instead of inflating the total.
+    </p>
+  </div>
+</header>
+
+<section class="band inst" aria-labelledby="totals-h">
+  <div class="wrap">
+    <h2 id="totals-h" class="sr-only">Run summary</h2>
+    @if (summary().value; as s) {
+      <app-summary-panel [summary]="s" />
+    } @else if (summary().error) {
+      <p class="error" role="alert">{{ summary().error }}</p>
+    } @else {
+      <p class="note">Loading the latest run…</p>
+    }
+  </div>
+</section>
+
+<section class="band ex" aria-labelledby="ex-h">
+  <div class="wrap">
+    <h2 id="ex-h">Exceptions</h2>
+    <p class="note">Select a row to inspect the original ledger entry and settlement records.</p>
+    @if (exceptions().error) {
+      <p class="error" role="alert">{{ exceptions().error }}</p>
+    }
+    <div>
+      <app-exceptions-table
+        [page]="exceptions().value"
+        [loading]="exceptions().loading"
+        [filter]="filter()"
+        [categoryTotals]="summary().value?.categories ?? []"
+        [selected]="selectedRef()"
+        (filterChange)="onFilter($event)"
+        (select)="onSelect($event)" />
+
+      @if (selectedRef() !== null) {
+        <aside class="detail" aria-live="polite" aria-label="Transaction" (keydown.escape)="selectedRef.set(null)">
+          @if (detail().value; as d) {
+            <app-transaction-panel [detail]="d" (close)="selectedRef.set(null)" />
+          } @else if (detail().error) {
+            <p class="error" role="alert">{{ detail().error }}</p>
+          } @else {
+            <p class="note">Loading {{ selectedRef() }}…</p>
+          }
+        </aside>
+      }
+    </div>
+  </div>
+</section>
